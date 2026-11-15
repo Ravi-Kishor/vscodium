@@ -3,8 +3,11 @@ name: Build & Release VSCodium (Arch)
 on:
   push:
     branches: [main]
+    paths:
+      - 'PKGBUILD'
+      - '.github/workflows/**'
   schedule:
-    - cron: "0 */23 * * *"
+    - cron: "0 0 * * *"
   workflow_dispatch:
 
 jobs:
@@ -35,8 +38,12 @@ jobs:
       # -------------------------
       - name: Check upstream VSCodium version
         id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          UPSTREAM=$(curl -fsSL https://api.github.com/repos/VSCodium/vscodium/releases/latest \
+          UPSTREAM=$(curl -fsSL \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            https://api.github.com/repos/VSCodium/vscodium/releases/latest \
             | jq -r '.tag_name' | sed 's/^v//')
 
           CURRENT="${{ steps.pkgver.outputs.version }}"
@@ -53,44 +60,73 @@ jobs:
           fi
 
       # -------------------------
-      # Bump pkgver (HOST GIT)
+      # Update PKGBUILD locally
       # -------------------------
-      - name: Bump pkgver
+      - name: Update pkgver and pkgrel in PKGBUILD
         if: steps.check.outputs.update == 'true'
         run: |
           sed -i "s/^pkgver=.*/pkgver=${{ steps.check.outputs.version }}/" PKGBUILD
-
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-
-          git add PKGBUILD
-          git commit -m "chore: bump codium to ${{ steps.check.outputs.version }}"
-          git push
+          sed -i "s/^pkgrel=.*/pkgrel=1/" PKGBUILD
 
       # -------------------------
       # Build package (ARCH CONTAINER)
       # -------------------------
       - name: Build package
+        if: steps.check.outputs.update == 'true' || github.event_name != 'schedule'
         run: |
           docker run --rm \
             -v "$PWD:/work" \
             -w /work \
             archlinux:latest \
             bash -c '
-              pacman -Syyu --noconfirm base-devel git sudo
+              set -e
+              pacman -Syyu --noconfirm base-devel pacman-contrib git sudo
 
               useradd -m builder
               chown -R builder:builder /work
-
               echo "builder ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
 
+              # Update checksums first (so git diff on PKGBUILD stays clean)
+              su builder -c "updpkgsums"
+
+              # Copy PKGBUILD backup so our temporary locale-stripping injection is not committed if already in PKGBUILD
+              cp PKGBUILD PKGBUILD.bak
+
+              # Append locale cleanup to the end of package() if not already in PKGBUILD
+              if ! grep -q "en-GB.pak" PKGBUILD; then
+                sed -i "/^package()/,/^}/ {
+                  /^}/ i \  find \"\${pkgdir}\" -type f -path \"*/locales/*.pak\" ! -name \"en-US.pak\" ! -name \"en-GB.pak\" -delete
+                }" PKGBUILD
+              fi
+
+              # Build the package
               su builder -c "makepkg --syncdeps --clean --noconfirm"
+
+              # Restore PKGBUILD with updated checksums
+              mv PKGBUILD.bak PKGBUILD
+
+              # Restore host user ownership so git step can commit nicely
+              chown -R $(stat -c "%u:%g" /work/.git) /work
             '
+
+      # -------------------------
+      # Commit & Push (Only after successful build)
+      # -------------------------
+      - name: Commit and push updated PKGBUILD
+        if: steps.check.outputs.update == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          git add PKGBUILD
+          git commit -m "chore: bump codium to ${{ steps.check.outputs.version }} [skip ci]"
+          git push
 
       # -------------------------
       # Upload GitHub Release
       # -------------------------
       - name: Upload package to GitHub Release
+        if: steps.check.outputs.update == 'true' || github.event_name != 'schedule'
         uses: svenstaro/upload-release-action@v2
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
