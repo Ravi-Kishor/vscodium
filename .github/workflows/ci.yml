@@ -17,25 +17,18 @@ jobs:
       contents: write
 
     steps:
-      # -------------------------
-      # Checkout (HOST)
-      # -------------------------
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      # -------------------------
-      # Read current pkgver
-      # -------------------------
-      - name: Read version from PKGBUILD
+      - name: Read current pkgver
         id: pkgver
         run: |
-          PKGVER=$(grep '^pkgver=' PKGBUILD | cut -d= -f2)
+          PKGVER=$(sed -n 's/^pkgver=//p' PKGBUILD | head -n1 | tr -d "'\"")
           echo "version=$PKGVER" >> "$GITHUB_OUTPUT"
           echo "Current pkgver: $PKGVER"
 
-      # -------------------------
-      # Check upstream version
-      # -------------------------
       - name: Check upstream VSCodium version
         id: check
         env:
@@ -51,6 +44,11 @@ jobs:
           echo "Upstream version: $UPSTREAM"
           echo "Current version:  $CURRENT"
 
+          if [[ -z "$UPSTREAM" || "$UPSTREAM" == "null" ]]; then
+            echo "Failed to fetch upstream version" >&2
+            exit 1
+          fi
+
           if [[ "$UPSTREAM" == "$CURRENT" ]]; then
             echo "update=false" >> "$GITHUB_OUTPUT"
             echo "version=$CURRENT" >> "$GITHUB_OUTPUT"
@@ -59,59 +57,33 @@ jobs:
             echo "version=$UPSTREAM" >> "$GITHUB_OUTPUT"
           fi
 
-      # -------------------------
-      # Update PKGBUILD locally
-      # -------------------------
       - name: Update pkgver and pkgrel in PKGBUILD
         if: steps.check.outputs.update == 'true'
         run: |
           sed -i "s/^pkgver=.*/pkgver=${{ steps.check.outputs.version }}/" PKGBUILD
           sed -i "s/^pkgrel=.*/pkgrel=1/" PKGBUILD
 
-      # -------------------------
-      # Build package (ARCH CONTAINER)
-      # -------------------------
       - name: Build package
         if: steps.check.outputs.update == 'true' || github.event_name != 'schedule'
         run: |
+          HOST_UID_GID="$(stat -c '%u:%g' "$PWD/.git")"
           docker run --rm \
+            -e HOST_UID_GID="$HOST_UID_GID" \
             -v "$PWD:/work" \
             -w /work \
             archlinux:latest \
-            bash -c '
-              set -e
-              pacman -Syyu --noconfirm base-devel pacman-contrib git sudo
+            bash -euo pipefail -c '
+              pacman -Syu --noconfirm --needed base-devel pacman-contrib git sudo
 
               useradd -m builder
               chown -R builder:builder /work
-              echo "builder ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
+              printf "builder ALL=(ALL) NOPASSWD: ALL\n" >> /etc/sudoers
 
-              # Update checksums first (so git diff on PKGBUILD stays clean)
-              su builder -c "updpkgsums"
+              su - builder -c "cd /work && updpkgsums && makepkg --syncdeps --clean --noconfirm"
 
-              # Copy PKGBUILD backup so our temporary locale-stripping injection is not committed if already in PKGBUILD
-              cp PKGBUILD PKGBUILD.bak
-
-              # Append locale cleanup to the end of package() if not already in PKGBUILD
-              if ! grep -q "en-GB.pak" PKGBUILD; then
-                sed -i "/^package()/,/^}/ {
-                  /^}/ i \  find \"\${pkgdir}\" -type f -path \"*/locales/*.pak\" ! -name \"en-US.pak\" ! -name \"en-GB.pak\" -delete
-                }" PKGBUILD
-              fi
-
-              # Build the package
-              su builder -c "makepkg --syncdeps --clean --noconfirm"
-
-              # Restore PKGBUILD with updated checksums
-              mv PKGBUILD.bak PKGBUILD
-
-              # Restore host user ownership so git step can commit nicely
-              chown -R $(stat -c "%u:%g" /work/.git) /work
+              chown -R "$HOST_UID_GID" /work
             '
 
-      # -------------------------
-      # Commit & Push (Only after successful build)
-      # -------------------------
       - name: Commit and push updated PKGBUILD
         if: steps.check.outputs.update == 'true'
         run: |
@@ -119,12 +91,12 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
           git add PKGBUILD
-          git commit -m "chore: bump codium to ${{ steps.check.outputs.version }} [skip ci]"
-          git push
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: bump codium to ${{ steps.check.outputs.version }} [skip ci]"
+            git pull --rebase --autostash origin main
+            git push origin main
+          fi
 
-      # -------------------------
-      # Upload GitHub Release
-      # -------------------------
       - name: Upload package to GitHub Release
         if: steps.check.outputs.update == 'true' || github.event_name != 'schedule'
         uses: svenstaro/upload-release-action@v2
