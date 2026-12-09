@@ -5,6 +5,7 @@ pkgdesc="Binary releases of VSCodium"
 arch=('x86_64')
 url="https://vscodium.com"
 license=('MIT')
+options=('!debug' 'strip')
 
 depends=(
   'gtk3'
