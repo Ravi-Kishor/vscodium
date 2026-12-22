@@ -117,13 +117,118 @@ jobs:
             arch-znver3-${{ steps.meta.outputs.vscode_tag }}-
             arch-znver3-
 
+      - name: Write embedded rscode.svg icon
+        env:
+          RSCODE_ICON_SVG: |
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+              <defs>
+                <clipPath id="band1-clip">
+                  <path d="M 198 26.55 Q 182 19 171 30 L 26 175 Q 21.5 179.5 26 184 L 42 200 Q 46.5 204.5 51 200 L 180 71 L 198 71 Z"/>
+                </clipPath>
+                <clipPath id="band2-clip">
+                  <path d="M 198 229.45 Q 182 237 171 226 L 26 81 Q 21.5 76.5 26 72 L 42 56 Q 46.5 51.5 51 56 L 180 185 L 198 185 Z"/>
+                </clipPath>
+                <clipPath id="spine-clip">
+                  <path d="M 180 24.31 Q 188.08 21.87 198 26.55 L 224 38.8 Q 235 44 235 56 L 235 200 Q 235 212 224 217.2 L 198 229.45 Q 188.08 234.13 180 231.69 Z"/>
+                </clipPath>
+
+                <linearGradient id="band1-grad" gradientUnits="userSpaceOnUse" x1="28" y1="192" x2="184" y2="42">
+                  <stop offset="0%" stop-color="#004A88"/>
+                  <stop offset="55%" stop-color="#0063B2"/>
+                  <stop offset="100%" stop-color="#0A79CA"/>
+                </linearGradient>
+
+                <linearGradient id="band2-grad" gradientUnits="userSpaceOnUse" x1="30" y1="62" x2="186" y2="224">
+                  <stop offset="0%" stop-color="#24A0F8"/>
+                  <stop offset="52%" stop-color="#0E82DA"/>
+                  <stop offset="100%" stop-color="#0061B0"/>
+                </linearGradient>
+
+                <linearGradient id="spine-grad" gradientUnits="userSpaceOnUse" x1="180" y1="22" x2="234" y2="232">
+                  <stop offset="0%" stop-color="#44C3FF"/>
+                  <stop offset="46%" stop-color="#1F9CF0"/>
+                  <stop offset="100%" stop-color="#0D7BD4"/>
+                </linearGradient>
+
+                <linearGradient id="cross-bl" gradientUnits="userSpaceOnUse" x1="85.5" y1="140.5" x2="70.5" y2="155.5">
+                  <stop offset="0%" stop-color="#001226" stop-opacity="0.54"/>
+                  <stop offset="55%" stop-color="#001936" stop-opacity="0.20"/>
+                  <stop offset="100%" stop-color="#001936" stop-opacity="0"/>
+                </linearGradient>
+
+                <linearGradient id="cross-tr" gradientUnits="userSpaceOnUse" x1="110.5" y1="115.5" x2="125.5" y2="100.5">
+                  <stop offset="0%" stop-color="#001226" stop-opacity="0.56"/>
+                  <stop offset="55%" stop-color="#001936" stop-opacity="0.22"/>
+                  <stop offset="100%" stop-color="#001936" stop-opacity="0"/>
+                </linearGradient>
+
+                <linearGradient id="spine-ao" gradientUnits="userSpaceOnUse" x1="180" y1="0" x2="157" y2="0">
+                  <stop offset="0%" stop-color="#001224" stop-opacity="0.40"/>
+                  <stop offset="55%" stop-color="#001A33" stop-opacity="0.14"/>
+                  <stop offset="100%" stop-color="#001A33" stop-opacity="0"/>
+                </linearGradient>
+
+                <linearGradient id="spine-sheen" gradientUnits="userSpaceOnUse" x1="180" y1="24" x2="230" y2="122">
+                  <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+                  <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+                </linearGradient>
+
+                <linearGradient id="spine-rim" gradientUnits="userSpaceOnUse" x1="180" y1="22" x2="235" y2="162">
+                  <stop offset="0%" stop-color="#D6F3FF" stop-opacity="0.70"/>
+                  <stop offset="45%" stop-color="#80D8FF" stop-opacity="0.28"/>
+                  <stop offset="100%" stop-color="#80D8FF" stop-opacity="0"/>
+                </linearGradient>
+
+                <linearGradient id="band2-rim" gradientUnits="userSpaceOnUse" x1="47" y1="52" x2="178" y2="183">
+                  <stop offset="0%" stop-color="#C8EEFF" stop-opacity="0.52"/>
+                  <stop offset="45%" stop-color="#7CD1FF" stop-opacity="0.18"/>
+                  <stop offset="100%" stop-color="#7CD1FF" stop-opacity="0"/>
+                </linearGradient>
+
+                <linearGradient id="band1-rim" gradientUnits="userSpaceOnUse" x1="25" y1="176" x2="171" y2="30">
+                  <stop offset="0%" stop-color="#8AD6FF" stop-opacity="0.34"/>
+                  <stop offset="60%" stop-color="#58BFFF" stop-opacity="0.10"/>
+                  <stop offset="100%" stop-color="#58BFFF" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+
+              <g transform="translate(-1.35, 0)">
+                <g clip-path="url(#band1-clip)">
+                  <path d="M 198 26.55 Q 182 19 171 30 L 26 175 Q 21.5 179.5 26 184 L 42 200 Q 46.5 204.5 51 200 L 180 71 L 198 71 Z" fill="url(#band1-grad)"/>
+                  <polygon points="73,128 98,153 83,168 58,143" fill="url(#cross-bl)"/>
+                  <polygon points="98,103 123,128 138,113 113,88" fill="url(#cross-tr)"/>
+                  <rect x="157" y="18" width="24" height="56" fill="url(#spine-ao)"/>
+                  <path d="M 25 176 L 171 30" fill="none" stroke="url(#band1-rim)" stroke-width="2.2"/>
+                </g>
+
+                <g clip-path="url(#band2-clip)">
+                  <path d="M 198 229.45 Q 182 237 171 226 L 26 81 Q 21.5 76.5 26 72 L 42 56 Q 46.5 51.5 51 56 L 180 185 L 198 185 Z" fill="url(#band2-grad)"/>
+                  <rect x="157" y="182" width="24" height="56" fill="url(#spine-ao)"/>
+                  <path d="M 47 52 L 180 185" fill="none" stroke="url(#band2-rim)" stroke-width="2.4"/>
+                </g>
+
+                <g clip-path="url(#spine-clip)">
+                  <path d="M 180 24.31 Q 188.08 21.87 198 26.55 L 224 38.8 Q 235 44 235 56 L 235 200 Q 235 212 224 217.2 L 198 229.45 Q 188.08 234.13 180 231.69 Z" fill="url(#spine-grad)"/>
+                  <polygon points="180,22 236,50 236,134 180,82" fill="url(#spine-sheen)"/>
+                  <path d="M 180 24.31 Q 188.08 21.87 198 26.55 L 224 38.8 Q 235 44 235 56 L 235 162" fill="none" stroke="url(#spine-rim)" stroke-width="2.4"/>
+                  <path d="M 235 186 L 235 200 Q 235 212 224 217.2 L 198 229.45 Q 188.08 234.13 180 231.69" fill="none" stroke="#003B6E" stroke-opacity="0.28" stroke-width="2.2"/>
+                  <line x1="180.75" y1="25" x2="180.75" y2="231" stroke="#C8EEFF" stroke-opacity="0.26" stroke-width="1.2"/>
+                </g>
+              </g>
+            </svg>
+        run: |
+          set -euo pipefail
+          mkdir -p .ci-assets
+          printf '%s' "$RSCODE_ICON_SVG" > .ci-assets/rscode.svg
+          test -s .ci-assets/rscode.svg
+
       - name: Build and package inside archlinux:base-devel
         env:
           GH_TOKEN: ${{ github.token }}
           RSCODE_REF: ${{ steps.meta.outputs.rscode_ref }}
           VSCODE_TAG: ${{ steps.meta.outputs.vscode_tag }}
           OPT_LEVEL: ${{ steps.meta.outputs.opt_level }}
-          DROP_BUN: ${{ steps.meta.outputs.drop_bundled_bun }}
+          DROP_BUN: ${{ steps.meta.outputs.drop_bun }}
         run: |
           set -euo pipefail
           mkdir -p dist .ci-cache/cargo .ci-cache/zig .ci-cache/pnpm
@@ -147,9 +252,9 @@ jobs:
             -e HOST_UID="${HOST_UID}" \
             -e HOST_GID="${HOST_GID}" \
             archlinux:base-devel bash -euxo pipefail -c '
-              # 1. Sync Arch packages (headers included; no -dev split)
+              # 1. Sync Arch packages (headers included; no -dev split; librsvg build-only)
               pacman -Syu --noconfirm --needed \
-                git curl unzip file jq zstd binutils patch python \
+                git curl unzip file jq zstd binutils patch python librsvg \
                 rust clang lld cmake pkgconf \
                 nodejs npm \
                 alsa-lib cairo dbus fontconfig freetype2 glib2 gtk3 \
@@ -296,10 +401,27 @@ jobs:
                 "StartupWMClass=com.rokartur.rscode" \
                 > "${PKGROOT}/usr/share/applications/rscode.desktop"
 
-              if [[ -f "${STAGED}/resources/app/resources/linux/code.png" ]]; then
-                install -Dm644 "${STAGED}/resources/app/resources/linux/code.png" \
-                  "${PKGROOT}/usr/share/icons/hicolor/512x512/apps/rscode.png"
-              fi
+              # 10. Install embedded vector icon + PNG fallbacks + staged internal icons
+              install -Dm644 /work/.ci-assets/rscode.svg \
+                "${PKGROOT}/usr/share/icons/hicolor/scalable/apps/rscode.svg"
+              for sz in 48 128 256 512; do
+                install -d "${PKGROOT}/usr/share/icons/hicolor/${sz}x${sz}/apps"
+                rsvg-convert -w "${sz}" -h "${sz}" \
+                  /work/.ci-assets/rscode.svg \
+                  -o "${PKGROOT}/usr/share/icons/hicolor/${sz}x${sz}/apps/rscode.png"
+              done
+              for icon_name in code.png rscode.png; do
+                if [[ -f "${PKGROOT}/usr/share/rscode/resources/app/resources/linux/${icon_name}" ]]; then
+                  install -Dm644 "${PKGROOT}/usr/share/icons/hicolor/512x512/apps/rscode.png" \
+                    "${PKGROOT}/usr/share/rscode/resources/app/resources/linux/${icon_name}"
+                fi
+              done
+              for icon_name in code.svg rscode.svg; do
+                if [[ -f "${PKGROOT}/usr/share/rscode/resources/app/resources/linux/${icon_name}" ]]; then
+                  install -Dm644 /work/.ci-assets/rscode.svg \
+                    "${PKGROOT}/usr/share/rscode/resources/app/resources/linux/${icon_name}"
+                fi
+              done
 
               chown -R 0:0 "${PKGROOT}"
               PKG_SIZE="$(du -sb "${PKGROOT}" | awk "{print \$1}")"
@@ -357,6 +479,7 @@ jobs:
               # Print final binary and package sizes
               ls -lh "${PKGROOT}/usr/share/rscode/rscode" "/work/dist/${PKGFILE}"
               (cd /work/dist && sha256sum "${PKGFILE}" > SHA256SUMS)
+              printf "%s\n" "${PKGVER}" > /work/dist/VERSION
 
               # Hand output + caches back to runner UID for upload/cache save
               chown -R "${HOST_UID}:${HOST_GID}" /work/dist /work/.ci-cache
@@ -371,10 +494,23 @@ jobs:
             dist/SHA256SUMS
           if-no-files-found: error
 
-      - name: Publish GitHub Release on tag push
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Read release tag
+        id: release_meta
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            PKGVER="$(tr -d '[:space:]' < dist/VERSION)"
+            TAG="v${PKGVER}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3
         with:
+          tag_name: ${{ steps.release_meta.outputs.tag }}
+          name: "RSCode ${{ steps.release_meta.outputs.tag }} (Arch Zen 3)"
           files: |
             dist/*.pkg.tar.zst
             dist/SHA256SUMS
