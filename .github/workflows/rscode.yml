@@ -123,7 +123,7 @@ jobs:
           RSCODE_REF: ${{ steps.meta.outputs.rscode_ref }}
           VSCODE_TAG: ${{ steps.meta.outputs.vscode_tag }}
           OPT_LEVEL: ${{ steps.meta.outputs.opt_level }}
-          DROP_BUN: ${{ steps.meta.outputs.drop_bun }}
+          DROP_BUN: ${{ steps.meta.outputs.drop_bundled_bun }}
         run: |
           set -euo pipefail
           mkdir -p dist .ci-cache/cargo .ci-cache/zig .ci-cache/pnpm
@@ -245,6 +245,12 @@ jobs:
               find "${STAGED}" -type f \( -name "nls.messages.*.json" -o -name "package.nls.*.json" \) \
                 ! -iregex ".*\.\(en\|en-us\|en-gb\)\.json$" -delete
 
+              # Verify zero debug, symbol, comment, or build-id sections remain in main binary
+              if readelf -S "${STAGED}/rscode" | grep -qE "\.debug_|\.symtab|\.comment|\.note\.gnu\.build-id"; then
+                echo "::error::Unexpected debug, symbol, comment, or build-id sections found in rscode binary"
+                exit 1
+              fi
+
               # Optional: drop bundled bun binary and depend on system bun
               BUN_DEP=""
               if [[ "${DROP_BUN}" == "true" ]]; then
@@ -253,7 +259,10 @@ jobs:
               fi
 
               # 9. Assemble clean Arch .pkg.tar.zst (no makepkg debug split / warnings)
-              RAW_VER="$(jq -r "[.version, (.release // empty)] | map(tostring) | select(length > 0) | join(\".\")" port/product.json)"
+              RAW_VER=""
+              if [[ -f port/product.json ]]; then
+                RAW_VER="$(jq -r "[.version, (.release // empty)] | map(tostring) | select(length > 0) | join(\".\")" port/product.json)"
+              fi
               if [[ -z "${RAW_VER}" ]]; then
                 RAW_VER="${RSCODE_REF#v}"
               fi
@@ -274,18 +283,18 @@ jobs:
                 ln -s /usr/share/rscode/rscode "${PKGROOT}/usr/bin/rscode"
               fi
 
-              cat > "${PKGROOT}/usr/share/applications/rscode.desktop" << "DESKTOP"
-[Desktop Entry]
-Name=RSCode
-Comment=Visual Studio Code rebuilt in Rust and GPUI
-Exec=/usr/bin/rscode %F
-Icon=rscode
-Terminal=false
-Type=Application
-Categories=Development;IDE;TextEditor;
-MimeType=text/plain;inode/directory;
-StartupWMClass=com.rokartur.rscode
-DESKTOP
+              printf "%s\n" \
+                "[Desktop Entry]" \
+                "Name=RSCode" \
+                "Comment=Visual Studio Code rebuilt in Rust and GPUI" \
+                "Exec=/usr/bin/rscode %F" \
+                "Icon=rscode" \
+                "Terminal=false" \
+                "Type=Application" \
+                "Categories=Development;IDE;TextEditor;" \
+                "MimeType=text/plain;inode/directory;" \
+                "StartupWMClass=com.rokartur.rscode" \
+                > "${PKGROOT}/usr/share/applications/rscode.desktop"
 
               if [[ -f "${STAGED}/resources/app/resources/linux/code.png" ]]; then
                 install -Dm644 "${STAGED}/resources/app/resources/linux/code.png" \
